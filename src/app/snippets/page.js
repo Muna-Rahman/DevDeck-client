@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Editor from "@monaco-editor/react";
 import AiAssistButton from "@/components/AiAssistButton";
+import TagInput from "@/components/TagInput";
+import { normalizeTags } from "@/lib/tags";
 import { 
   Search, 
   Plus, 
@@ -63,7 +65,7 @@ export default function SnippetsPage() {
   const [newDesc, setNewDesc] = useState("");
   const [newLang, setNewLang] = useState("javascript");
   const [newCode, setNewCode] = useState("");
-  const [newTags, setNewTags] = useState("");
+  const [newTags, setNewTags] = useState([]);
   const [editorErrors, setEditorErrors] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // One id per "compose session" (each time the modal opens). Sent with the
@@ -96,7 +98,7 @@ export default function SnippetsPage() {
     setNewDesc("");
     setNewLang("javascript");
     setNewCode("");
-    setNewTags("");
+    setNewTags([]);
     setEditorErrors([]);
   }, [isModalOpen]);
 
@@ -140,7 +142,7 @@ export default function SnippetsPage() {
       title: newTitle,
       description: newDesc,
       language: newLang,
-      tags: newTags ? newTags.split(",").map((t) => t.trim()) : ["Code"],
+      tags: newTags.length > 0 ? normalizeTags(newTags) : ["Code"],
       code: newCode,
       clientRequestId,
     };
@@ -187,7 +189,7 @@ export default function SnippetsPage() {
       setNewDesc("");
       setNewLang("javascript");
       setNewCode("");
-      setNewTags("");
+      setNewTags([]);
       setEditorErrors([]);
     } catch (err) {
       console.error("Error persisting snippet to database:", err);
@@ -560,13 +562,11 @@ export default function SnippetsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#5B5F72] dark:text-[#9CA3B5] mb-1">Tags (comma separated)</label>
-                    <input
-                      type="text"
+                    <label className="block text-xs font-medium text-[#5B5F72] dark:text-[#9CA3B5] mb-1">Tags</label>
+                    <TagInput
                       value={newTags}
-                      onChange={(e) => setNewTags(e.target.value)}
+                      onChange={setNewTags}
                       placeholder="Auth, Next.js, Middleware"
-                      className="w-full h-10 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/5 px-3 text-xs text-[#1A1D29] dark:text-white outline-none focus:border-[#FF6FB5]"
                     />
                   </div>
                 </div>

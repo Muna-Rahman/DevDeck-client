@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import MarkdownEditor from '@/components/MarkdownEditor';
 import MarkdownPreview from '@/components/MarkdownPreview';
+import TagInput from '@/components/TagInput';
+import { normalizeTags } from '@/lib/tags';
 import { Bookmark, BookmarkFill, Xmark, ArrowUpRight, Copy, ArrowLeft, Check, TrashBin, Pencil } from '@gravity-ui/icons';
 
 // Auth options and display labels matching CreateCardModal
@@ -30,6 +32,7 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
   const [descText, setDescText] = useState('');
   const [codeText, setCodeText] = useState('');
   const [repoUrl, setRepoUrl] = useState('');
+  const [tagList, setTagList] = useState([]);
   
   // API endpoint configuration state
   const [apiMethod, setApiMethod] = useState('GET');
@@ -49,6 +52,7 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
       setDescText(card.content?.notes || card.content?.description || card.metadata?.description || card.content?.body || card.description || '');
       setCodeText(initialCode);
       setRepoUrl(card.content?.repoUrl || card.content?.url || card.metadata?.url || card.url || '');
+      setTagList(Array.isArray(card.tags) ? card.tags : []);
       setHasCodeField(Boolean(initialCode) || card.type === 'Snippet' || card.type === 'snippets');
       setApiMethod((card.metadata?.httpMethod || card.content?.method || 'GET').toUpperCase());
       setApiAuth(Array.isArray(card.metadata?.auth) ? card.metadata.auth : (Array.isArray(card.content?.auth) ? card.content.auth : []));
@@ -178,6 +182,8 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
     const updatedCard = {
       ...card,
       title: titleText,
+      // Sent through the normal PUT so tags can be edited on any card type
+      tags: normalizeTags(tagList),
       content: {
         ...card.content,
         title: titleText,
@@ -398,6 +404,11 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
                 )}
               </div>
 
+              <div>
+                <label className="text-xs font-mono text-[#5B5F72] dark:text-[#9CA3B5] block mb-1">Tags</label>
+                <TagInput value={tagList} onChange={setTagList} />
+              </div>
+
               <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
                 <button
                   onClick={() => setIsEditing(false)}
@@ -493,6 +504,19 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
                     </span>
                     <div className={`p-4 rounded-xl border text-sm leading-relaxed max-h-56 overflow-y-auto bg-black/[0.02] dark:bg-black/[0.08] border-black/[0.03] dark:border-white/[0.04] text-[#5B5F72] dark:text-[#9CA3B5] ${isNoteCard ? "" : "whitespace-pre-wrap"}`}>
                       {isNoteCard ? <MarkdownPreview source={descText} /> : descText}
+                    </div>
+                  </div>
+                )}
+
+                {tagList.length > 0 && (
+                  <div className="space-y-2">
+                    <span className="text-xs uppercase font-mono font-bold text-zinc-500 tracking-wider block">Tags</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {tagList.map((tag) => (
+                        <span key={tag} className="px-2.5 py-0.5 rounded-full text-xs font-mono bg-[#E94FD1]/10 text-[#D6249F] dark:text-[#E94FD1] border border-[#E94FD1]/20">
+                          #{tag}
+                        </span>
+                      ))}
                     </div>
                   </div>
                 )}

@@ -22,6 +22,7 @@ import SortableCardItem from '../../components/SortableCardItem';
 import CollectionDropBar, { COLLECTION_DROP_PREFIX } from '../../components/CollectionDropBar';
 import CardDetailsDrawer from '../../components/CardDetailsDrawer';
 import CreateCardModal from '../../components/CreateCardModal';
+import { normalizeTags } from '@/lib/tags';
 import { LayoutCellsLarge, ArrowLeft, Plus } from '@gravity-ui/icons';
 
 const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
@@ -140,6 +141,29 @@ function CardsPageContent() {
     return true;
   });
 
+  // Every tag in use (within the current category filter), most used first,
+  // so the chip row below always matches what the grid can actually show.
+  const tagCounts = new Map();
+  cards
+    .filter((card) => !categoryFilter || card.category === categoryFilter)
+    .forEach((card) => {
+      (Array.isArray(card.tags) ? card.tags : []).forEach((tag) => {
+        if (tag) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+      });
+    });
+  const availableTags = [...tagCounts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  // Builds a /cards link that keeps the category filter and swaps the tag
+  const tagHref = (tag) => {
+    const params = new URLSearchParams();
+    if (categoryFilter) params.set('category', categoryFilter);
+    if (tag) params.set('tag', tag);
+    const qs = params.toString();
+    return qs ? `/cards?${qs}` : '/cards';
+  };
+
   // DRAG & DROP — small distance threshold so a plain click never starts a drag
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -228,7 +252,8 @@ function CardsPageContent() {
         title,
         type: resolvedType,
         category,
-        tags: [],
+        // Tags picked in the modal (any card type); the server cleans them again
+        tags: normalizeTags(data.tags),
         content,
         clientRequestId: data.clientRequestId,
       }),
@@ -352,6 +377,38 @@ function CardsPageContent() {
             </button>
           </div>
         </div>
+
+        {/* Tag filter chips — click one to filter, click it again to clear */}
+        {(availableTags.length > 0 || tagFilter) && (
+          <div className="flex flex-wrap items-center gap-2 mb-8">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#5B5F72] dark:text-[#9CA3B5] mr-1">
+              Filter by tag
+            </span>
+            {availableTags.map(({ name, count }) => {
+              const isActive = tagFilter === name;
+              return (
+                <Link
+                  key={name}
+                  href={tagHref(isActive ? null : name)}
+                  aria-pressed={isActive}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono border transition-all duration-200 ${
+                    isActive
+                      ? 'bg-gradient-to-r from-[#E94FD1] to-[#FF6FB5] text-white border-transparent shadow-[0_0_14px_rgba(233,79,209,0.35)]'
+                      : 'bg-black/[0.02] dark:bg-white/[0.03] border-black/10 dark:border-white/10 text-[#5B5F72] dark:text-[#9CA3B5] hover:text-[#1A1D29] dark:hover:text-white hover:border-[#E94FD1]/40'
+                  }`}
+                >
+                  #{name}
+                  <span className={isActive ? 'opacity-80' : 'opacity-50'}>{count}</span>
+                </Link>
+              );
+            })}
+            {tagFilter && (
+              <Link href={tagHref(null)} className="text-xs font-mono text-[#D6249F] dark:text-[#E94FD1] hover:underline ml-1">
+                Clear
+              </Link>
+            )}
+          </div>
+        )}
 
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -27,6 +27,9 @@ const accentFor = (type) => {
   return CARD_ACCENTS.other;
 };
 
+// How many tag chips fit on a card before we collapse the rest into "+N"
+const MAX_TAGS_ON_CARD = 3;
+
 const AUTH_LABELS = { none: "None", bearer: "Bearer Token", apikey: "API Key", basic: "Basic" };
 
 // dragHandleProps is optional: when provided (by SortableCardItem) a grip handle is shown
@@ -157,6 +160,25 @@ export default function CardItem({ card, onCardUpdate, onSelectCard, dragHandleP
       </div>
 
       {renderCardContent()}
+
+      {/* Tags (first few only, the rest are one click away in the drawer) */}
+      {Array.isArray(card.tags) && card.tags.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {card.tags.slice(0, MAX_TAGS_ON_CARD).map((tag) => (
+            <span
+              key={tag}
+              className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#6D4AFF]/[0.07] dark:bg-white/[0.04] text-[#5F5B7A] dark:text-[#9CA3B5] border border-[#6D4AFF]/15 dark:border-white/[0.06]"
+            >
+              #{tag}
+            </span>
+          ))}
+          {card.tags.length > MAX_TAGS_ON_CARD && (
+            <span className="px-1.5 py-0.5 text-[10px] font-mono text-[#8A86A6] dark:text-zinc-500">
+              +{card.tags.length - MAX_TAGS_ON_CARD}
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="mt-4 pt-3 border-t border-[#6D4AFF]/10 dark:border-white/[0.06] flex justify-between items-center text-xs text-[#8A86A6] dark:text-zinc-500 font-mono">
         <span>ID: {(card._id || card.id || "SYNC").substring(0, 6)}</span>

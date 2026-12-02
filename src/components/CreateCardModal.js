@@ -5,6 +5,7 @@ import Editor from "@monaco-editor/react";
 import { X, Folder, Plus } from "lucide-react";
 import AiAssistButton from "@/components/AiAssistButton";
 import MarkdownEditor from "@/components/MarkdownEditor";
+import TagInput from "@/components/TagInput";
 
 import { 
   Link as LinkIcon, 
@@ -836,6 +837,19 @@ export default function CreateCardModal({ isOpen, onClose, onSave }) {
               </div>
             </div>
           )}
+
+          {/* Tags live outside the per-type blocks above so every card type gets them,
+              not just snippets. They ride along in formData.tags on save. */}
+          <div>
+            <label className={labelClass}>
+              Tags <span className="font-normal opacity-60">(optional)</span>
+            </label>
+            <TagInput
+              value={formData.tags}
+              onChange={(next) => handleInputChange("tags", next)}
+              placeholder="e.g. auth, next.js, middleware"
+            />
+          </div>
         </div>
 
         {/* Modal Footer */}
