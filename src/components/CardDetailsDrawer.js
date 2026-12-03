@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Editor from '@monaco-editor/react';
 import MarkdownEditor from '@/components/MarkdownEditor';
 import MarkdownPreview from '@/components/MarkdownPreview';
@@ -226,17 +227,18 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
 
   const inputBaseClass = "w-full p-2.5 rounded-xl border text-sm bg-black/[0.02] dark:bg-white/5 border-black/10 dark:border-white/10 text-[#1A1D29] dark:text-[#F5F6FA] focus:border-[#0FB8A6] dark:focus:border-[#3FE0C5] focus:outline-none transition-colors";
 
-  return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 min-h-screen overflow-y-auto backdrop-blur-md transition-all duration-300 bg-[#EBEDF5]/60 dark:bg-[#0B0E14]/70">
+  // Portal to body so the navbar/sidebar layers of the dashboard layout can't sit above it
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 backdrop-blur-md transition-all duration-300 bg-[#EBEDF5]/60 dark:bg-[#0B0E14]/70">
 
       <div className="absolute inset-0" onClick={onClose} />
 
       {/* Main drawer card container */}
-      <div className="relative w-full max-w-2xl lg:max-w-3xl border rounded-2xl p-5 sm:p-6 md:p-8 flex flex-col justify-between max-h-[90vh] z-10 transition-all duration-300 bg-white/90 dark:bg-[#1A1D29]/85 border-black/[0.08] dark:border-white/[0.08] backdrop-blur-[40px] shadow-[0_20px_50px_rgba(20,20,40,0.12)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.6)] text-[#1A1D29] dark:text-[#F5F6FA]">
+      <div className="relative w-full max-w-2xl lg:max-w-3xl border rounded-2xl p-5 sm:p-6 md:p-8 flex flex-col max-h-[92dvh] overflow-hidden z-10 transition-all duration-300 bg-white/90 dark:bg-[#1A1D29]/85 border-black/[0.08] dark:border-white/[0.08] backdrop-blur-[40px] shadow-[0_20px_50px_rgba(20,20,40,0.12)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.6)] text-[#1A1D29] dark:text-[#F5F6FA]">
 
-        <div className="flex flex-col min-h-0">
+        <div className="flex flex-col flex-1 min-h-0">
           {/* Header Action Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-6 pb-4 border-b shrink-0 border-black/[0.06] dark:border-white/[0.06]">
             <span className="px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest border rounded bg-black/5 dark:bg-white/5 border-black/5 dark:border-white/10 text-[#0FB8A6] dark:text-[#3FE0C5]">
               {displayType}
             </span>
@@ -291,7 +293,7 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
 
           {/* EDIT FORM OR VIEW MODE */}
           {isEditing ? (
-            <div className="space-y-4 mb-4 overflow-y-auto pr-2 min-h-0 scrollbar-none max-h-[65vh]">
+            <div className="space-y-4 mb-4 flex-1 overflow-y-auto pr-2 min-h-0 scrollbar-none">
               <div>
                 <label className="text-xs font-mono text-[#5B5F72] dark:text-[#9CA3B5] block mb-1">Title</label>
                 <input
@@ -430,12 +432,12 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
           ) : (
             <>
               {/* Title Header */}
-              <h2 className="text-xl md:text-2xl font-medium tracking-tight mb-6 text-[#1A1D29] dark:text-[#F5F6FA] break-words">
+              <h2 className="text-xl md:text-2xl font-medium tracking-tight mb-4 sm:mb-6 shrink-0 text-[#1A1D29] dark:text-[#F5F6FA] break-words">
                 {titleText}
               </h2>
 
               {/* Scrollable details container */}
-              <div className="space-y-6 overflow-y-auto pr-2 min-h-0 scrollbar-none">
+              <div className="space-y-6 flex-1 overflow-y-auto pr-2 min-h-0 scrollbar-none">
 
                 {isApiCard && (
                   <div className="space-y-2">
@@ -502,7 +504,7 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
                     <span className="text-xs uppercase font-mono font-bold text-zinc-500 tracking-wider block">
                       Workspace Notes
                     </span>
-                    <div className={`p-4 rounded-xl border text-sm leading-relaxed max-h-56 overflow-y-auto bg-black/[0.02] dark:bg-black/[0.08] border-black/[0.03] dark:border-white/[0.04] text-[#5B5F72] dark:text-[#9CA3B5] ${isNoteCard ? "" : "whitespace-pre-wrap"}`}>
+                    <div className={`p-4 rounded-xl border text-sm leading-relaxed bg-black/[0.02] dark:bg-black/[0.08] border-black/[0.03] dark:border-white/[0.04] text-[#5B5F72] dark:text-[#9CA3B5] ${isNoteCard ? "" : "whitespace-pre-wrap"}`}>
                       {isNoteCard ? <MarkdownPreview source={descText} /> : descText}
                     </div>
                   </div>
@@ -527,7 +529,7 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
         </div>
 
         {/* Footer actions */}
-        <div className="pt-5 mt-6 border-t flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs font-mono border-black/[0.06] dark:border-white/[0.06] text-zinc-400 dark:text-zinc-600">
+        <div className="pt-4 sm:pt-5 mt-4 sm:mt-6 shrink-0 border-t flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs font-mono border-black/[0.06] dark:border-white/[0.06] text-zinc-400 dark:text-zinc-600">
           <button
             onClick={onClose}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 border rounded-xl transition-all font-sans font-medium cursor-pointer border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.02] text-[#5B5F72] dark:text-zinc-400 hover:text-[#1A1D29] dark:hover:text-white"
@@ -548,6 +550,7 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
