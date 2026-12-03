@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { useTheme } from "@/context/ThemeContext";
 import { useSidebar } from "@/context/SidebarContext";
 import LampToggle from "@/components/LampToggle";
+import { clearAuthCookie } from "@/lib/authCookie";
 import { Menu, Sun, Moon, Search, Plus, Code2, FileText, Link2, Cpu, Lightbulb, Loader2 } from "lucide-react";
 import { LogoGithub } from "@gravity-ui/icons";
 
@@ -128,6 +129,7 @@ export default function Navbar() {
   const handleLogout = async () => {
     try {
       await authClient.signOut();
+      clearAuthCookie();
       setDropdownOpen(false);
       router.push("/login");
       router.refresh();

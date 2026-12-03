@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { clearAuthCookie } from "@/lib/authCookie";
 import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/context/ThemeContext";
 import {
@@ -341,6 +342,7 @@ export default function SettingsPage() {
     try {
       const { error } = await authClient.deleteUser();
       if (error) throw new Error(error.message || "Failed to delete account.");
+      clearAuthCookie();
       router.push("/login");
       router.refresh();
     } catch (err) {

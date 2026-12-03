@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link"; 
 import { authClient } from "@/lib/auth-client";
+import { setAuthCookie } from "@/lib/authCookie";
 import { ArrowLeft } from "lucide-react";
 
 export default function LoginPage() {
@@ -27,6 +28,7 @@ export default function LoginPage() {
       if (authError) {
         setError(authError.message);
       } else {
+        setAuthCookie();
         router.push("/dashboard");
         router.refresh();
       }

@@ -4,6 +4,7 @@ import React from 'react';
 import { usePathname } from "next/navigation";
 import SidebarContainer from "@/components/SidebarContainer";
 import Navbar from "@/components/Navbar";
+import AuthGuard from "@/components/AuthGuard";
 
 export default function DashboardLayout({ children }) {
   const pathname = usePathname();
@@ -11,6 +12,7 @@ export default function DashboardLayout({ children }) {
   const hideNavbar = pathname?.startsWith("/settings");
 
   return (
+    <AuthGuard>
     <div className="flex h-screen w-screen overflow-hidden relative font-sans antialiased text-[#1A1D29] dark:text-[#F5F6FA] transition-colors duration-300">
       
       {/* 100% SHARP BACKDROP IMAGES */}
@@ -65,5 +67,6 @@ export default function DashboardLayout({ children }) {
       </div>
 
     </div>
+    </AuthGuard>
   );
 }
