@@ -190,6 +190,8 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
         title: titleText,
         notes: descText,
         description: descText,
+        // Notes keep their text in body too, so it has to stay in step with edits
+        ...(isNoteCard ? { body: descText } : {}),
         ...(hasCodeField ? { code: codeText } : {}),
         repoUrl: repoUrl,
         url: repoUrl,
