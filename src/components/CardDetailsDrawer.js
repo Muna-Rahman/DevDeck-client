@@ -185,6 +185,9 @@ export default function CardDetailsDrawer({ card, onClose, onToggleBookmark, onD
       title: titleText,
       // Sent through the normal PUT so tags can be edited on any card type
       tags: normalizeTags(tagList),
+      // Standalone snippets keep these at the top level and the server reads them first
+      ...(card.code !== undefined ? { code: codeText } : {}),
+      ...(card.description !== undefined ? { description: descText } : {}),
       content: {
         ...card.content,
         title: titleText,

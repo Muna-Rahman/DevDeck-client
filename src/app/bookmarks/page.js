@@ -4,11 +4,14 @@ import Link from 'next/link';
 import { useBookmarks } from '@/context/BookmarkContext';
 import CardItem from '../../components/CardItem';
 import CardDetailsDrawer from '../../components/CardDetailsDrawer';
+import TagFilterBar, { hasTag } from '@/components/TagFilterBar';
 import { Bookmark, LayoutCellsLarge, ArrowLeft } from '@gravity-ui/icons';
 
 export default function BookmarksPage() {
   const { bookmarkedCards, loading, refreshBookmarks, toggleBookmark } = useBookmarks();
   const [selectedCard, setSelectedCard] = useState(null);
+  const [selectedTag, setSelectedTag] = useState(null);
+  const visibleCards = bookmarkedCards.filter((card) => hasTag(card, selectedTag));
 
   const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
@@ -63,7 +66,7 @@ export default function BookmarksPage() {
 
       if (res.ok) {
         const savedCard = await res.json();
-        setSelectedCard(savedCard);
+        setSelectedCard({ ...updatedCard, ...savedCard });
         refreshBookmarks();
         return true;
       } else {
@@ -120,6 +123,8 @@ export default function BookmarksPage() {
           </div>
         </div>
 
+        <TagFilterBar cards={bookmarkedCards} selected={selectedTag} onSelect={setSelectedTag} className="mb-8" />
+
         {/* Dynamic Display Grid Matrix states */}
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -139,7 +144,7 @@ export default function BookmarksPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {bookmarkedCards.map((card) => (
+            {visibleCards.map((card) => (
               <CardItem 
                 key={card._id || card.id} 
                 card={card} 

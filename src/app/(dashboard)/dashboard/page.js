@@ -22,6 +22,7 @@ import CardDetailsDrawer from '@/components/CardDetailsDrawer';
 import DeckStack from '@/components/DeckStack';
 import AssetsPulse from '@/components/AssetsPulse';
 import CategoryBreakdown from '@/components/CategoryBreakdown';
+import TagFilterBar, { hasTag } from '@/components/TagFilterBar';
 import {
   DndContext,
   closestCorners,
@@ -265,6 +266,7 @@ function DroppableColumn({ id, children }) {
 
 export default function DashboardPage() {
   const [activeFilter, setActiveFilter] = useState('All');
+  const [selectedTag, setSelectedTag] = useState(null);
   const [dbCards, setDbCards] = useState([]);
   const [selectedCard, setSelectedCard] = useState(null);
   
@@ -361,14 +363,15 @@ export default function DashboardPage() {
   }, [backendUrl]);
 
   const handleCardStateShift = (updatedCard) => {
+    // Merge, because a saved snippet comes back without type or category
     setDbCards(prev => prev.map(c => {
       const currentId = c._id || c.id;
       const targetId = updatedCard._id || updatedCard.id;
-      return currentId === targetId ? updatedCard : c;
+      return currentId === targetId ? { ...c, ...updatedCard } : c;
     }));
     
     if (selectedCard && ((selectedCard._id === updatedCard._id) || (selectedCard.id === updatedCard.id))) {
-      setSelectedCard(updatedCard);
+      setSelectedCard({ ...selectedCard, ...updatedCard });
     }
     refreshBookmarks();
   };
@@ -587,7 +590,7 @@ export default function DashboardPage() {
 
   const visibleCategories = allCategories.filter((col) => {
     const belongsToActiveFilter = activeFilter === 'All' || col.id.toLowerCase() === activeFilter.toLowerCase();
-    const columnCardsCount = dbCards.filter(card => col.ids.map(id => id.toLowerCase()).includes(getCardGroupKey(card).toLowerCase())).length;
+    const columnCardsCount = dbCards.filter(card => hasTag(card, selectedTag) && col.ids.map(id => id.toLowerCase()).includes(getCardGroupKey(card).toLowerCase())).length;
     
     if (activeFilter === 'All') {
       return columnCardsCount > 0; 
@@ -692,6 +695,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      <TagFilterBar cards={dbCards} selected={selectedTag} onSelect={setSelectedTag} />
+
       {/* Category sections and cards list */}
       {visibleCategories.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/10 bg-black/20 backdrop-blur-2xl p-12 text-center max-w-xl mx-auto w-full shadow-2xl">
@@ -705,7 +710,7 @@ export default function DashboardPage() {
         <DndContext id="dashboard-dnd" sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
         <div className="flex flex-col gap-6 w-full">
           {visibleCategories.map((col, colIdx) => {
-            const columnCards = dbCards.filter(card => col.ids.map(id => id.toLowerCase()).includes(getCardGroupKey(card).toLowerCase()));
+            const columnCards = dbCards.filter(card => hasTag(card, selectedTag) && col.ids.map(id => id.toLowerCase()).includes(getCardGroupKey(card).toLowerCase()));
 
             return (
               <div 

@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { authClient } from "@/lib/auth-client";
 import { useTheme } from "@/context/ThemeContext";
 import { useSidebar } from "@/context/SidebarContext";
 import LampToggle from "@/components/LampToggle";
+import CreateCardModal from "@/components/CreateCardModal";
+import { createCard } from "@/lib/createCard";
 import { clearAuthCookie } from "@/lib/authCookie";
 import { Menu, Sun, Moon, Search, Plus, Code2, FileText, Link2, Cpu, Lightbulb, Loader2 } from "lucide-react";
 import { LogoGithub } from "@gravity-ui/icons";
@@ -49,6 +52,8 @@ export default function Navbar() {
   const { isDark: darkMode, toggleTheme } = useTheme();
   const { isSidebarOpen, toggleSidebar } = useSidebar();
   const [mounted, setMounted] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const cardCreatedRef = useRef(false); // did this modal session save a card?
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -119,6 +124,22 @@ export default function Navbar() {
     };
   }, [searchQuery]);
 
+  const handleSaveCard = async (entry) => {
+    await createCard(entry);
+    cardCreatedRef.current = true;
+  };
+
+  // Closing without saving leaves you on the current page. After a save we go to
+  // My Cards and leave the modal up until that page replaces this one.
+  const handleCloseCreate = () => {
+    if (cardCreatedRef.current) {
+      cardCreatedRef.current = false;
+      router.push("/cards");
+      return;
+    }
+    setIsCreateOpen(false);
+  };
+
   const handleSelectResult = (result) => {
     setSearchOpen(false);
     setSearchQuery("");
@@ -146,6 +167,7 @@ export default function Navbar() {
   ];
 
   return (
+    <>
     <header className="sticky top-0 z-50 w-full border-b border-[rgba(20,20,40,0.06)] bg-white/80 backdrop-blur-glass dark:border-white/8 dark:bg-[#1A1D29]/65 transition-colors duration-300">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         
@@ -258,7 +280,7 @@ export default function Navbar() {
         {/* Action Controls */}
         <div className="flex flex-shrink-0 items-center gap-3.5">
           <button
-            onClick={() => router.push("/cards?openModal=true")}
+            onClick={() => setIsCreateOpen(true)}
             className="hidden sm:inline-flex h-10 flex-shrink-0 whitespace-nowrap items-center justify-center rounded-xl bg-gradient-to-r from-[#E94FD1] to-[#FF6FB5] dark:from-[#D6249F] px-5 text-xs font-semibold uppercase tracking-wider text-white shadow-[0_0_15px_rgba(233,79,209,0.25)] hover:opacity-95 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Plus size={14} strokeWidth={3} />
@@ -315,5 +337,12 @@ export default function Navbar() {
         </div>
       </div>
     </header>
+
+    {/* Portalled to body: the header's blur would otherwise trap the fixed overlay */}
+    {mounted && createPortal(
+      <CreateCardModal isOpen={isCreateOpen} onClose={handleCloseCreate} onSave={handleSaveCard} />,
+      document.body
+    )}
+    </>
   );
 }
