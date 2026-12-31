@@ -1,17 +1,26 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { authClient } from '@/lib/auth-client';
 
 const BookmarkContext = createContext();
 
 export function BookmarkProvider({ children }) {
   const [bookmarkedCards, setBookmarkedCards] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Whose bookmarks are in state, so one account never sees another's
+  const [ownerId, setOwnerId] = useState(null);
+
+  const { data: session, isPending } = authClient.useSession();
+  const userId = session?.user?.id || null;
+  const userIdRef = useRef(userId);
 
   // Safely links data parameters back to your dynamic Express engine ports
   const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
   const fetchBookmarks = async () => {
+    const requestedFor = userIdRef.current;
+    if (!requestedFor) return;
     try {
       setLoading(true);
       const res = await fetch(`${backendUrl}/api/cards/bookmarks`, {
@@ -21,7 +30,10 @@ export function BookmarkProvider({ children }) {
       });
       if (res.ok) {
         const data = await res.json();
+        // Ignore a reply that arrives after the account has changed
+        if (requestedFor !== userIdRef.current) return;
         setBookmarkedCards(data);
+        setOwnerId(requestedFor);
       }
     } catch (err) {
       console.error("Error pulling bookmarked metadata:", err);
@@ -83,12 +95,19 @@ export function BookmarkProvider({ children }) {
     return null;
   };
 
+  // Load again whenever someone signs in, signs out or switches account
   useEffect(() => {
+    if (isPending) return;
+    userIdRef.current = userId;
+    setBookmarkedCards([]);
+    setOwnerId(null);
     fetchBookmarks();
-  }, [backendUrl]);
+  }, [userId, isPending]);
+
+  const isOwnData = Boolean(userId) && ownerId === userId;
 
   return (
-    <BookmarkContext.Provider value={{ bookmarkedCards, toggleBookmark, loading, refreshBookmarks: fetchBookmarks }}>
+    <BookmarkContext.Provider value={{ bookmarkedCards: isOwnData ? bookmarkedCards : [], toggleBookmark, loading: isPending || loading, refreshBookmarks: fetchBookmarks }}>
       {children}
     </BookmarkContext.Provider>
   );
